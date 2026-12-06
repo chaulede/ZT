@@ -605,7 +605,7 @@
         const word = String(typeof item === 'string' ? item : item?.word || '').trim();
         const meaning = String(typeof item === 'string' ? '' : item?.meaning || '').trim();
         return { word, meaning };
-      }).filter(row => wordHasChinese(row.word));
+      }).filter(row => /[\u3400-\u9fff]/.test(row.word));
       const unique = new Map();
       rows.forEach(row => {
         if (!unique.has(row.word)) unique.set(row.word, row);

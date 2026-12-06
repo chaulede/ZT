@@ -591,6 +591,32 @@
     let importedRows = [];
     let importedFileName = '';
 
+    // 接收 JWB 白板整理后的词汇，打开字帖时自动生成。
+    window.addEventListener('message', event => {
+      const allowedOrigins = new Set([
+        'https://chaulede.github.io',
+        'https://jwb.zhoulidi4089.workers.dev',
+        'https://jwb-wiv4j1th.edgeone.cool'
+      ]);
+      if (event.source !== window.parent || !allowedOrigins.has(event.origin)) return;
+      const data = event.data;
+      if (!data || data.type !== 'jwb-worksheet-vocabulary' || !Array.isArray(data.words)) return;
+      const words = [...new Set(data.words
+        .map(word => String(word).trim())
+        .filter(word => /[\u3400-\u9fff]/.test(word)))].slice(0, 60);
+      if (!words.length) return;
+      wordList = [];
+      importedRows = words.map(word => ({
+        word,
+        pinyin: '',
+        meaning: '',
+        missingMeaning: false
+      }));
+      importedFileName = 'JWB 白板复习笔记词汇';
+      addImportedWords();
+    });
+
+
     const I18N = {
       zh: {
         pageTitle: "Chinese Stroke Order Worksheet Generator | 汉字笔顺描红字帖生成器",

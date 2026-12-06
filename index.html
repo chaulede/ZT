@@ -601,21 +601,28 @@
       if (event.source !== window.parent || !allowedOrigins.has(event.origin)) return;
       const data = event.data;
       if (!data || data.type !== 'jwb-worksheet-vocabulary' || !Array.isArray(data.words)) return;
-      const words = [...new Set(data.words
-        .map(word => String(word).trim())
-        .filter(word => /[\u3400-\u9fff]/.test(word)))].slice(0, 60);
-      if (!words.length) return;
+      const rows = data.words.map(item => {
+        const word = String(typeof item === 'string' ? item : item?.word || '').trim();
+        const meaning = String(typeof item === 'string' ? '' : item?.meaning || '').trim();
+        return { word, meaning };
+      }).filter(row => wordHasChinese(row.word));
+      const unique = new Map();
+      rows.forEach(row => {
+        if (!unique.has(row.word)) unique.set(row.word, row);
+        else if (!unique.get(row.word).meaning && row.meaning) unique.get(row.word).meaning = row.meaning;
+      });
+      const validRows = [...unique.values()].slice(0, 60);
+      if (!validRows.length) return;
       wordList = [];
-      importedRows = words.map(word => ({
-        word,
+      importedRows = validRows.map(row => ({
+        word: row.word,
         pinyin: '',
-        meaning: '',
-        missingMeaning: false
+        meaning: row.meaning || findHskMeaning(row.word) || '',
+        missingMeaning: !row.meaning && !findHskMeaning(row.word)
       }));
       importedFileName = 'JWB 白板复习笔记词汇';
       addImportedWords();
     });
-
 
     const I18N = {
       zh: {
